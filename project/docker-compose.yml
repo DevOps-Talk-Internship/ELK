@@ -1,0 +1,63 @@
+version: "3.8"
+
+services:
+  nginx:
+    image: docker.arvancloud.ir/nginx:latest
+    container_name: nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx_logs:/var/log/nginx
+    networks:
+      - elk
+
+  elasticsearch:
+    image: docker.arvancloud.ir/elasticsearch:9.2.2
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+    networks:
+      - elk
+
+  kibana:
+    image: docker.arvancloud.ir/kibana:9.2.2
+    container_name: kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - xpack.fleet.enabled=false
+      - xpack.security.enabled=false
+      - discovery.type=single-node
+
+    ports:
+      - "5601:5601"
+    networks:
+      - elk
+
+  logstash:
+    image: docker.arvancloud.ir/logstash:9.2.2
+    container_name: logstash
+    volumes:
+      - ./logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+    ports:
+      - "5044:5044"
+    networks:
+      - elk
+
+  filebeat:
+    image: docker.arvancloud.ir/elastic/filebeat:9.1.8
+    container_name: filebeat
+    user: root
+    volumes:
+      - /root/project/filebeat.yml:/usr/share/filebeat/filebeat.yml
+      - ./nginx_logs:/var/log/nginx
+    networks:
+      - elk
+
+networks:
+  elk:
+    driver: bridge
+

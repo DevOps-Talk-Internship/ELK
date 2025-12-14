@@ -1,0 +1,10 @@
+filebeat.inputs:
+  - type: filestream
+    id: nginx-filestream
+    enabled: true
+    paths:
+      - /var/log/nginx/*.log
+
+output.logstash:
+  hosts: ["192.168.1.11:5044"]
+
